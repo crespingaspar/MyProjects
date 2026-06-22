@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界杯数据分析台 · 2026</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --pitch: #0d2818;
+    --pitch-light: #14401f;
+    --line-white: #f3f5ef;
+    --chalk: #c9d4c2;
+    --accent: #ffd23f;
+    --accent-dim: #8a7220;
+    --ink: #07140c;
+    --panel: #102a1a;
+    --panel-border: #1f4a2c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 60px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 60px);
+    color: var(--line-white);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  .scoreboard-header {
+    border-bottom: 3px solid var(--accent);
+    padding: 28px 5vw 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    letter-spacing: 3px;
+    line-height: 1;
+    color: var(--line-white);
+  }
+  .brand-title span { color: var(--accent); }
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--chalk);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .header-meta {
+    font-size: 0.85rem;
+    color: var(--chalk);
+    text-align: right;
+  }
+  .header-meta b { color: var(--accent); font-weight: 700; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr 1.1fr;
+    gap: 20px;
+    padding: 28px 5vw 60px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .panel-head {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 1.5px;
+    padding: 14px 18px;
+    background: var(--pitch-light);
+    border-bottom: 2px solid var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-body { padding: 16px 18px; max-height: 560px; overflow-y: auto; }
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 3px; }
+
+  select, input[type=text] {
+    background: var(--ink);
+    border: 1px solid var(--panel-border);
+    color: var(--line-white);
+    padding: 6px 10px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    font-family: inherit;
+  }
+
+  .team-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer; transition: background 0.15s;
+  }
+  .team-row:hover { background: rgba(255,210,63,0.06); }
+  .team-row:last-child { border-bottom: none; }
+  .team-name { font-weight: 600; font-size: 0.92rem; }
+  .team-tag { font-size: 0.68rem; color: var(--chalk); letter-spacing: 0.5px; }
+  .team-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; color: var(--accent); min-width: 30px; text-align: right;
+  }
+
+  /* Center: Agent chat */
+  .chat-window {
+    height: 420px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    padding-bottom: 8px;
+  }
+  .msg { max-width: 88%; padding: 10px 13px; border-radius: 4px; font-size: 0.88rem; line-height: 1.55; }
+  .msg.user {
+    align-self: flex-end; background: var(--accent); color: var(--ink); font-weight: 600;
+  }
+  .msg.bot {
+    align-self: flex-start; background: var(--pitch-light); border: 1px solid var(--panel-border); white-space: pre-line;
+  }
+  .chat-input-row { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--panel-border); }
+  .chat-input-row input { flex: 1; padding: 10px 12px; font-size: 0.9rem; }
+  .chat-input-row button {
+    background: var(--accent); color: var(--ink); border: none; font-weight: 700;
+    padding: 0 18px; border-radius: 3px; cursor: pointer; font-family: inherit; font-size: 0.85rem;
+    letter-spacing: 0.5px;
+  }
+  .chat-input-row button:hover { background: #ffdb66; }
+  .chat-hint { font-size: 0.72rem; color: var(--chalk); padding: 0 18px 12px; }
+  .chat-hint b { color: var(--accent); }
+
+  /* Detail panel */
+  .detail-empty { color: var(--chalk); font-size: 0.85rem; text-align: center; padding: 40px 10px; }
+  .detail-team-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 1px; color: var(--accent); margin-bottom: 4px; }
+  .detail-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+  .detail-row span:first-child { color: var(--chalk); }
+  .player-list { margin-top: 14px; }
+  .player-item {
+    display: flex; justify-content: space-between; padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.82rem;
+  }
+  .player-item.captain { color: var(--accent); font-weight: 700; }
+  .pos-tag {
+    font-size: 0.62rem; padding: 1px 6px; border-radius: 10px;
+    background: var(--panel-border); color: var(--chalk); margin-right: 6px;
+  }
+
+  /* Stats bar chart */
+  .bar-row { margin: 10px 0; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px; }
+  .bar-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-dim), var(--accent)); border-radius: 4px; }
+
+  footer {
+    text-align: center; padding: 20px; font-size: 0.72rem; color: var(--panel-border);
+    border-top: 1px solid var(--panel-border);
+  }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scoreboard-header">
+  <div>
+    <div class="brand-title">WORLD CUP <span>DATA DESK</span></div>
+    <div class="brand-sub">2026 北美世界杯 · 数据分析台</div>
+  </div>
+  <div class="header-meta">
+    数据来源：FIFA官方 / ESPN / Wikipedia 公开报道<br>
+    <b id="team-count">--</b> 支球队已入库 · 实时查询
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: Team list -->
+  <div class="panel">
+    <div class="panel-head">
+      <span>参赛球队</span>
+      <select id="conf-filter">
+        <option value="">全部大洲</option>
+        <option value="UEFA">欧洲 UEFA</option>
+        <option value="CONMEBOL">南美 CONMEBOL</option>
+        <option value="CAF">非洲 CAF</option>
+        <option value="AFC">亚洲 AFC</option>
+        <option value="CONCACAF">中北美 CONCACAF</option>
+        <option value="OFC">大洋洲 OFC</option>
+      </select>
+    </div>
+    <div class="panel-body" id="team-list">加载中...</div>
+  </div>
+
+  <!-- CENTER: AI Agent chat -->
+  <div class="panel">
+    <div class="panel-head"><span>数据问答助手</span></div>
+    <div class="panel-body" style="padding:14px 0 0; max-height:none;">
+      <div class="chat-window" id="chat-window">
+        <div class="msg bot">你好，我是世界杯数据助手。可以问我球队信息、球员名单、历史战绩等问题。
+
+注意：本系统不提供胜负预测或下注建议，仅基于真实公开数据回答客观问题。</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="例如：阿根廷队的队长是谁？" onkeydown="if(event.key==='Enter') sendQuestion()">
+        <button onclick="sendQuestion()">发送</button>
+      </div>
+      <div class="chat-hint">试试问：<b>「阿根廷队有哪些球员」「摩洛哥历史参加过几次世界杯」「英格兰在哪个小组」</b></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Detail + stats -->
+  <div class="panel">
+    <div class="panel-head"><span id="detail-title">球队详情</span></div>
+    <div class="panel-body" id="detail-panel">
+      <div class="detail-empty">点击左侧球队列表查看详情</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="layout" style="grid-template-columns: 1fr; padding-top: 0;">
+  <div class="panel">
+    <div class="panel-head"><span>各大洲参赛球队分布</span></div>
+    <div class="panel-body" id="stats-panel" style="max-height:none;">加载中...</div>
+  </div>
+</div>
+
+<footer>世界杯数据分析台 · 数据均来自公开权威媒体报道，本系统不提供任何形式的赛事胜负预测或博彩建议</footer>
+
+<script>
+const API = '';
+
+async function loadTeams(conf = '') {
+  const url = conf ? `/api/teams?confederation=${conf}` : '/api/teams';
+  const res = await fetch(url);
+  const teams = await res.json();
+  document.getElementById('team-count').textContent = teams.length;
+
+  const listEl = document.getElementById('team-list');
+  if (teams.length === 0) {
+    listEl.innerHTML = '<div class="detail-empty">暂无数据</div>';
+    return;
+  }
+  listEl.innerHTML = teams.map(t => `
+    <div class="team-row" onclick="loadTeamDetail('${t.name.replace(/'/g, "\\'")}')">
+      <div>
+        <div class="team-name">${t.name}${t.is_host ? ' 🏠' : ''}</div>
+        <div class="team-tag">${t.group_name || '分组待定'} · ${t.confederation || ''}</div>
+      </div>
+      <div class="team-rank">${t.fifa_rank || '–'}</div>
+    </div>
+  `).join('');
+}
+
+async function loadTeamDetail(name) {
+  const res = await fetch(`/api/team/${encodeURIComponent(name)}`);
+  const team = await res.json();
+  document.getElementById('detail-title').textContent = team.name;
+
+  let html = `
+    <div class="detail-team-name">${team.name}</div>
+    <div class="detail-row"><span>大洲足联</span><span>${team.confederation || '—'}</span></div>
+    <div class="detail-row"><span>FIFA排名</span><span>${team.fifa_rank || '—'}</span></div>
+    <div class="detail-row"><span>所在小组</span><span>${team.group_name || '—'}</span></div>
+    <div class="detail-row"><span>历史参赛次数</span><span>${team.world_cups_played || '—'}</span></div>
+    <div class="detail-row"><span>最好成绩</span><span>${team.best_result || '—'}</span></div>
+    <div class="detail-row"><span>主教练</span><span>${team.coach || '—'}</span></div>
+  `;
+
+  if (team.players && team.players.length > 0) {
+    html += `<div class="player-list"><div style="font-size:0.78rem;color:var(--chalk);margin-bottom:6px;">球员名单（${team.players.length}人）</div>`;
+    html += team.players.map(p => `
+      <div class="player-item ${p.is_captain ? 'captain' : ''}">
+        <span><span class="pos-tag">${p.position || '-'}</span>${p.name}${p.is_captain ? ' (队长)' : ''}</span>
+        <span style="color:var(--chalk)">${p.club || ''}</span>
+      </div>
+    `).join('');
+    html += `</div>`;
+  }
+
+  document.getElementById('detail-panel').innerHTML = html;
+}
+
+async function loadStats() {
+  const res = await fetch('/api/stats/confederations');
+  const stats = await res.json();
+  const max = Math.max(...stats.map(s => s.team_count));
+  const names = {UEFA:'欧洲 UEFA', CONMEBOL:'南美 CONMEBOL', CAF:'非洲 CAF', AFC:'亚洲 AFC', CONCACAF:'中北美 CONCACAF', OFC:'大洋洲 OFC'};
+
+  document.getElementById('stats-panel').innerHTML = stats.map(s => `
+    <div class="bar-row">
+      <div class="bar-label"><span>${names[s.confederation] || s.confederation}</span><span>${s.team_count} 支</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(s.team_count/max*100)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function appendMsg(text, type) {
+  const win = document.getElementById('chat-window');
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.textContent = text;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+async function sendQuestion() {
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
+  if (!q) return;
+  appendMsg(q, 'user');
+  input.value = '';
+
+  const res = await fetch('/api/agent/ask', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question: q})
+  });
+  const data = await res.json();
+  appendMsg(data.answer, 'bot');
+}
+
+document.getElementById('conf-filter').addEventListener('change', (e) => loadTeams(e.target.value));
+
+loadTeams();
+loadStats();
+</script>
+
+</body>
+</html>
